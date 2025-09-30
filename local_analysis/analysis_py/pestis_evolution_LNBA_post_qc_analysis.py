@@ -54,6 +54,7 @@ NTs = np.array(['A','T','C','G'],dtype=object) # NTs='ATCG'
 ts=time.time()
 timestamp=datetime.datetime.fromtimestamp(ts).strftime('%Y-%m-%d_%H-%M')
 
+os.makedirs(os.getcwd() + f"/thesis_figures", exist_ok=True)
 # %% 
 # load data from QC file
 with gzip.open('final_cmt/' + cmtFile_sub_gp, 'rb') as pickle_file:
@@ -610,6 +611,7 @@ def generate_bootstrap_external_internal_rates(external,internal,type,num_bootst
     return output_bootstrapped_observations
 os.makedirs(f'pdf/mutation_rates/{analysis_params_output_name}', exist_ok=True)
 
+bootstraps=1000
 
 boostrapped_rate_LNBA_nonsyn=generate_bootstrap_external_internal_rates(annotation_mutations_lnba_singletons_relative_MRCA,annotation_mutations_lnba_internal_calls_all_relative_MRCA,True,bootstraps)
 boostrapped_rate_modern_nonsyn=generate_bootstrap_external_internal_rates(annotation_mutations_modern_singletons,annotation_mutations_modern_internals,True,bootstraps)
@@ -783,6 +785,106 @@ for locustag in output_accession_order:
     #do
     #grep "${accession}" -B1 /Users/ad_loris/Nextcloud/keylab/reference_genomes/Ypestis_ASM906v1/GCF_000009065.1_ASM906v1_genomic_gffbackup | head -n1 | awk -F'\t' '{print $1":"$4"-"$5}'
     #done
+# %%
+# for Thesis internal modern mutations
+
+
+# # # # 
+# subsetting to only nonsyn
+parameters = {
+        'NumTrialsSim':10000,
+        'Min_num_mutations_cand':2, # minimum number of mutations per gene candidate
+        'Min_mutation_density_cand':0, # minimum number of mutations per 1000 bp per gene candidate
+        'ref_genome_folder':ref_genome_folder,
+        'subjectID': refgenome, # used for naming pdf in pdf/adaptive_evo
+        'max_muts_per_gene_to_track': 50, # within subject 15 is fine
+        'timestamp':'0',
+        'output_name':'modern_nonsynonymous_internal',
+        'substitution_spectrum': f"{analysis_params_output_name}_mutationalspectrum.py.pk1",
+        'analsysis_params_output_name_folder': analysis_params_output_name
+        }
+parameters['output_name']='thesis_extant_internal_min_muts_'+str(parameters['Min_num_mutations_cand'])
+nonsyn_singletons=np.where(np.in1d(p,annotation_mutations_modern_internals.query('type == "N"').p))[0]
+
+apyp.parallel_evo_module_production_pestis( nonsyn_singletons, contig_positions , annotation_mutations_modern_internals.query('type == "N"').reset_index() , annotation_genes , parameters, True, False,"Extant-Internal")
+
+
+# subsetting to only nonsyn
+parameters = {
+        'NumTrialsSim':10000,
+        'Min_num_mutations_cand':2, # minimum number of mutations per gene candidate
+        'Min_mutation_density_cand':0, # minimum number of mutations per 1000 bp per gene candidate
+        'ref_genome_folder':ref_genome_folder,
+        'subjectID': refgenome, # used for naming pdf in pdf/adaptive_evo
+        'max_muts_per_gene_to_track': 50, # within subject 15 is fine
+        'timestamp':'0',
+        'output_name':'modern_nonsynonymous_singletons',
+        'substitution_spectrum': f"{analysis_params_output_name}_mutationalspectrum.py.pk1",
+        'analsysis_params_output_name_folder': analysis_params_output_name
+        }
+parameters['output_name']='thesis_extant_external_nonsyn_min_muts_'+str(parameters['Min_num_mutations_cand'])
+nonsyn_singletons=np.where(np.in1d(p,annotation_mutations_modern_singletons.query('type == "N"').p))[0]
+
+apyp.parallel_evo_module_production_pestis( nonsyn_singletons, contig_positions , annotation_mutations_modern_singletons.query('type == "N"').reset_index() , annotation_genes , parameters, True, False,"Extant-External")
+
+
+
+parameters = {
+        'NumTrialsSim':10000,
+        'Min_num_mutations_cand':2, # minimum number of mutations per gene candidate
+        'Min_mutation_density_cand':0, # minimum number of mutations per 1000 bp per gene candidate
+        'ref_genome_folder':ref_genome_folder,
+        'subjectID': refgenome, # used for naming pdf in pdf/adaptive_evo
+        'substitution_spectrum': f"{analysis_params_output_name}_mutationalspectrum.py.pk1", # put None if not calculated. Alternatively path
+        'max_muts_per_gene_to_track': 50, # within subject 15 is fine
+        'timestamp':timestamp,
+        'analsysis_params_output_name_folder': analysis_params_output_name
+        }
+parameters['output_name'] = 'thesis_production_lnba_singletons_nonsyn_all_min_muts_'+str(parameters['Min_num_mutations_cand'])
+nonsyn_singletons=np.where(np.in1d(p,annotation_mutations_lnba_singletons_relative_MRCA.query('type == "N"').p))[0]
+para_evo_out1_lnba_singletons_nonsyn,para_evo_out2_lnba_singletons_nonsyn=apyp.parallel_evo_module_production_pestis( nonsyn_singletons, contig_positions , annotation_mutations_lnba_singletons_relative_MRCA.query('type == "N"').reset_index() , annotation_genes , parameters, True, False,"LNBA lineage-External")
+
+
+parameters = {
+        'NumTrialsSim':10000,
+        'Min_num_mutations_cand':2, # minimum number of mutations per gene candidate
+        'Min_mutation_density_cand':0, # minimum number of mutations per 1000 bp per gene candidate
+        'ref_genome_folder':ref_genome_folder,
+        'subjectID': refgenome, # used for naming pdf in pdf/adaptive_evo
+        'substitution_spectrum': f"{analysis_params_output_name}_mutationalspectrum.py.pk1", # put None if not calculated. Alternatively path
+        'max_muts_per_gene_to_track': 50, # within subject 15 is fine
+        'timestamp':timestamp,
+        'analsysis_params_output_name_folder': analysis_params_output_name
+        }
+parameters['output_name'] = 'thesis_lnba_internal_nonsyn_min_muts_'+str(parameters['Min_num_mutations_cand'])
+nonsyn_singletons=np.where(np.in1d(p,annotation_mutations_lnba_internal_calls_all_relative_MRCA.query('type == "N"').p))[0]
+
+apyp.parallel_evo_module_production_pestis( nonsyn_singletons, contig_positions , annotation_mutations_lnba_internal_calls_all_relative_MRCA.query('type == "N"').reset_index() , annotation_genes , parameters, True, False,"LNBA lineage-Internal")
+
+# also human infections
+
+only_human_modern_samples=np.in1d(sampleNames,samples_to_isolation['sampleName'][samples_to_isolation['Host/vector']=='Patient'])
+has_mut_modern_human_singletons=np.where(np.sum(hasmutation_relative_ancestral_MRCA_all_pestis[:,:][:,only_human_modern_samples],axis=1)==1)[0]
+has_no_mut_non_modern_human=np.where(np.sum(hasmutation_relative_ancestral_MRCA_all_pestis[:,:][:,~only_human_modern_samples],axis=1)==0)[0]
+exclusive_modern_human_singletons=np.intersect1d(has_mut_modern_human_singletons,has_no_mut_non_modern_human)
+annotation_mutations_exclusive_modern_humans_singletons=apyp.annotate_mutations(annotation_genes , p[exclusive_modern_human_singletons] , refnti_m[np.ix_(exclusive_modern_human_singletons,np.full((num_samples), True))] , ancestral_reconstruction_nti_m[np.ix_(exclusive_modern_human_singletons,np.full((num_samples), True))] , calls[np.ix_(exclusive_modern_human_singletons,np.full((num_samples), True))] , counts[np.ix_(np.full((num_samples), True),np.full((8), True),exclusive_modern_human_singletons)] , hasmutation_relative_ancestral_MRCA_all_pestis[np.ix_(exclusive_modern_human_singletons,np.full((num_samples), True))], mutQual[exclusive_modern_human_singletons,].flatten() , promotersize , ref_genome_folder) # extract relevant annotation info for each SNP    
+parameters = {
+        'NumTrialsSim':10000,
+        'Min_num_mutations_cand':2, # minimum number of mutations per gene candidate
+        'Min_mutation_density_cand':0, # minimum number of mutations per 1000 bp per gene candidate
+        'ref_genome_folder':ref_genome_folder,
+        'subjectID': refgenome, # used for naming pdf in pdf/adaptive_evo
+        'max_muts_per_gene_to_track': 50, # within subject 15 is fine
+        'timestamp':'0',
+        'output_name':'modern_singletons',
+        'substitution_spectrum': f"{analysis_params_output_name}_mutationalspectrum.py.pk1",
+        'analsysis_params_output_name_folder': analysis_params_output_name
+        }
+parameters['output_name']='thesis_modern_human_nonsyn_min_muts_'+str(parameters['Min_num_mutations_cand'])
+nonsyn_singletons=np.where(np.in1d(p,annotation_mutations_exclusive_modern_humans_singletons.query('type == "N"').p))[0]
+
+apyp.parallel_evo_module_production_pestis( nonsyn_singletons, contig_positions , annotation_mutations_exclusive_modern_humans_singletons.query('type == "N"').reset_index() , annotation_genes , parameters, True, False,"Extant human infections-External")
+
 # %%
 # production figure S9a
 only_human_modern_samples=np.in1d(sampleNames,samples_to_isolation['sampleName'][samples_to_isolation['Host/vector']=='Patient'])
@@ -1023,9 +1125,9 @@ def generate_dn_ds_stats_across_sets(group_collector,sets_to_test,substitution_s
 os.makedirs(os.getcwd() + f'/pdf/dnds/{analysis_params_output_name}', exist_ok=True)
 os.makedirs(os.getcwd() + f'/pdf/adaptive_evo/{analysis_params_output_name}', exist_ok=True)
 
-group_collector=['LNBA','Extant']
+group_collector=['LNBA','Extant','LNBA internal', 'LNBA external']
 # all
-sets_to_test=[annotation_mutations_exclusive_lnba,annotation_mutations_modern]
+sets_to_test=[annotation_mutations_exclusive_lnba,annotation_mutations_modern,annotation_mutations_lnba_internal_calls_all_relative_MRCA,annotation_mutations_lnba_singletons_relative_MRCA]
 
 GROUP_TO_GET=[x for x in range(len(group_collector))]
 group_collector_final=[]
@@ -1041,27 +1143,36 @@ data_observed_df,estimate_df=parse_data_dict(data_collector=dn_ds_all_sets,dn_ds
 df=pd.DataFrame.from_dict(data_observed_df,orient='index',columns=group_collector_final)
 
 
-fig,axs=plt.subplots(facecolor='white')
-plt.axhline(y = 1,xmin=0,xmax=0.7, color = 'black', linestyle = (0, (5, 2.5)),linewidth=2,alpha=0.55)
-axs.set_xlim(0.15,2.25)
+fig,axs=plt.subplots(facecolor='white',figsize=(7,5))
+plt.axhline(y = 1,xmin=0,xmax=0.75, color = 'black', linestyle = (0, (5, 2.5)),linewidth=2,alpha=0.55)
+axs.set_xlim(0.15,4)
 axs.set_ylim(0.5,1.5)
 
 #sns.pointplot(y=df.loc['value'],x=group_collector_final,join=False,markers='D')
-lnba_low=df.loc['low']['LNBA']
-lnba_high=df.loc['high']['LNBA']
-extant_low=df.loc['low']['Extant']
-extant_high=df.loc['high']['Extant']
+lnba_low,lnba_high=df.loc['low']['LNBA'],df.loc['high']['LNBA']
+extant_low,extant_high=df.loc['low']['Extant'],df.loc['high']['Extant']
+lnba_internal_low,lnba_internal_high=df.loc['low']['LNBA internal'],df.loc['high']['LNBA internal']
+lnba_external_low,lnba_external_high=df.loc['low']['LNBA external'],df.loc['high']['LNBA external']
+
 central_location_lnba_error_bar=(0.25,df.loc['value']['LNBA']-0.5*(lnba_high-lnba_low))
 central_location_extant_error_bar=(1,df.loc['value']['Extant']-0.5*(extant_high-extant_low))
+central_location_lnba_internal_error_bar=(1.75,df.loc['value']['LNBA internal']-0.5*(lnba_internal_high-lnba_internal_low))
+central_location_lnba_external_error_bar=(2.5,df.loc['value']['LNBA external']-0.5*(lnba_external_high-lnba_external_low))
 
 axs.add_patch(Rectangle(central_location_lnba_error_bar, 0.5, (lnba_high-lnba_low),alpha=0.75,color='#2b8cbe'))
 axs.add_patch(Rectangle(central_location_extant_error_bar, 0.5, (extant_high-extant_low),alpha=0.75,color='#d0d1e6'))
-plt.scatter(x=0.5,y=df.loc['value']['LNBA'],marker='_',c='black',s=6500,linewidths=2.5)
-plt.scatter(x=1.25,y=df.loc['value']['Extant'],marker='_',c='black',s=6500,linewidths=2.5)
-axs.set_xticks([0.5,1.25],['LNBA','Extant'])
+
+axs.add_patch(Rectangle(central_location_lnba_internal_error_bar, 0.5, (lnba_internal_high-lnba_internal_low),alpha=0.75,color='#2b8cbe'))
+axs.add_patch(Rectangle(central_location_lnba_external_error_bar, 0.5, (lnba_external_high-lnba_external_low),alpha=0.75,color='#2b8cbe'))
+
+plt.scatter(x=0.5,y=df.loc['value']['LNBA'],marker='_',c='black',s=3000,linewidths=2.5)
+plt.scatter(x=1.25,y=df.loc['value']['Extant'],marker='_',c='black',s=3000,linewidths=2.5)
+plt.scatter(x=2,y=df.loc['value']['LNBA internal'],marker='_',c='black',s=3000,linewidths=2.5)
+plt.scatter(x=2.75,y=df.loc['value']['LNBA external'],marker='_',c='black',s=3000,linewidths=2.5)
+axs.set_xticks([0.5,1.25,2,2.75],['LNBA','Extant','LNBA internal','LNBA external'])
 plt.ylabel('dN/dS Ratio')
 
-plt.savefig(f'pdf/dnds/{analysis_params_output_name}/production_dnds_lnba_vs_extant.svg',bbox_inches="tight")
+plt.savefig(f'thesis_figures/production_dnds_lnba_vs_extant_internal_external.svg',bbox_inches="tight")
 
 # %% dN/dS across distinct clades of modern data
 clade_dnds=[]

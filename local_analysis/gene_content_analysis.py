@@ -787,6 +787,78 @@ plt.savefig(f'{pseudotb_analysis_dir}/heatmap_califf_branches_uncollapsed_produc
 #########################
 
 
+# %% 
+# FOR THESIS - COMBINING CALIFF & STANDARD ID
+
+ypseudo_genes_breadth_old_tag_names=rescaled_breadth.rename(index=index_tag_conversions_old_locus_tag_no_additional_info)
+ypseudo_genes_breadth_old_tag_names_with_extension=rescaled_breadth.rename(index=index_tag_conversions_old_locus_tag)
+
+# getting subsets of samples for IDing genes fitting patterns of interest
+ypseudo_genes_breadth=rescaled_breadth.rename(index=index_tag_conversions)
+indices_lnba = np.where(np.isin(ypseudo_genes_breadth.columns, lnba_sample_names))[0]
+indices_branches_0_1_2_3_4=np.where(np.isin(rescaled_breadth.columns,np.array(list(filter(re.compile(r'^[0-4]{1}\.').search, list(rescaled_breadth.columns))))))[0]
+
+indices_lnba_and_pre= np.where(np.isin(rescaled_breadth.columns, list(lnba_sample_names)+['RV2039','Gok2']))[0]
+
+genes_present_few_lnba_few_present_non=(np.sum(rescaled_breadth[rescaled_breadth.columns[indices_lnba_and_pre]]>0.99,axis=1) > 0) & (np.sum(rescaled_breadth[rescaled_breadth.columns[indices_branches_0_1_2_3_4]]<0.9,axis=1) > len(indices_branches_0_1_2_3_4)*0.75)
+
+not_in_core=[]
+in_core=[]
+in_core_index=[]
+for index,region in enumerate(genes_present_few_lnba_few_present_non[genes_present_few_lnba_few_present_non].index):
+    if region not in list(pseudo_core_90_not_in_pestis_true_core):
+        not_in_core.append(region)
+    else: 
+        in_core.append(region)
+
+all_califf_regions=np.where(np.isin(ypseudo_genes_breadth_old_tag_names.index,np.array(['YPTB2793','YPTB1495','YPTB1058','YPTB3368','YPTB0872','YPTB0873','YPTB0874','YPTB0875','YPTB0876','YPTB0877','YPTB0878','YPTB2180','YPTB2181','YPTB2182','YPTB2183','YPTB2193','YPTB2194','YPTB2195','YPTB2196','YPTB2197','YPTB2198','YPTB2199','YPTB2200','YPTB2201','YPTB2205','YPTB2206','YPTB2207','YPTB2490','YPTB2491','YPTB2492','YPTB2493','YPTB2494','YPTB2495','YPTB2496','YPTB2497','YPTB3450','YPTB3451','YPTB3452','YPTB3453','YPTB3454','YPTB3455','YPTB3456','YPTB3457','YPTB3458','YPTB3459','YPTB2539'])))[0]
+all_core_lnba_few_non_lnba=np.where(np.isin(genes_present_few_lnba_few_present_non.index,in_core))[0]
+# combine and remove any double hits
+combined_present_few_and_califf=np.concatenate([all_core_lnba_few_non_lnba,all_califf_regions])
+combined_present_few_and_califf.sort()
+uniq_combined_present_few_and_califf=np.unique(combined_present_few_and_califf)
+
+heatmap_data=ypseudo_genes_breadth_old_tag_names_with_extension.iloc[uniq_combined_present_few_and_califf]
+heatmap_data_concatenated_collapsed_breadth=generate_collapsed_heatmap_data(heatmap_data,False)
+
+
+
+
+
+
+fig, ax = plt.subplots(facecolor='white', figsize=(14, 10))
+cbar_ax = sns.heatmap(heatmap_data_concatenated_collapsed_breadth.transpose(), cmap=sns.dark_palette((10, 60, 100), input="husl", as_cmap=True), linewidths=1, linecolor='lightgray', clip_on=False, ax=ax, cbar=True)
+#plt.title('Pseudotuberculosis gene differentiation between LNBA and modern lineages',fontsize=25)
+plt.xlabel('')
+plt.xticks(rotation=90,fontsize=12)
+plt.yticks(fontsize=12)
+
+# Adjust the color bar size
+cbar = ax.collections[0].colorbar
+cbar.ax.set_position([0.75, 0.2, 0.01, 0.5])
+cbar.set_ticks([0, 0.5, 1])
+cbar.set_ticklabels(['0', '0.5', '1'])
+cbar.ax.tick_params(labelsize=15)
+
+cbar.ax.spines['top'].set_visible(True)
+cbar.ax.spines['right'].set_visible(True)
+cbar.ax.spines['bottom'].set_visible(True)
+cbar.ax.spines['left'].set_visible(True)
+cbar.ax.spines['top'].set_color('lightgray')
+cbar.ax.spines['right'].set_color('lightgray')
+cbar.ax.spines['bottom'].set_color('lightgray')
+cbar.ax.spines['left'].set_color('lightgray')
+cbar.ax.spines['top'].set_linewidth(1)
+cbar.ax.spines['right'].set_linewidth(1)
+cbar.ax.spines['bottom'].set_linewidth(1)
+cbar.ax.spines['left'].set_linewidth(1)
+
+
+plt.savefig(f'/Users/ad_loris/Documents/key_lab/outputs/pestis_evolution/pangeome/thesis/heatmap_fig3_and_califf_collapsed_production.svg',bbox_inches='tight')
+
+
+
+
 #########################
 #
 # END PSEUDOTUBERCULOSIS INVESTIGATIONS
@@ -893,3 +965,11 @@ cbar.ax.spines['bottom'].set_linewidth(1)
 cbar.ax.spines['left'].set_linewidth(1)
 cbar.ax.spines['left'].set_linewidth(1)
 plt.savefig('/Users/ad_loris/Documents/key_lab/outputs/pestis_evolution/pangeome/pestis_virulence_analysis/ypestis_virulence_genes_heatmap_collapsed.svg',bbox_inches='tight')
+
+
+
+# %% for thesis
+# just outputting as csv
+
+heatmap_data=generate_collapsed_heatmap_data(rescaled_breadth.rename(index=virulence_name_conversion),False)
+heatmap_data.to_csv('/Users/ad_loris/Documents/key_lab/outputs/pestis_evolution/pangeome/thesis/ypestis_virulence_genes_heatmap_data_collapsed.csv')
